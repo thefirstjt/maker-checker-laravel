@@ -46,6 +46,6 @@ class CreateMakerCheckerRequestsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('maker_checker_requests');
+        Schema::dropIfExists(config('makerchecker.table_name'));
     }
 };
