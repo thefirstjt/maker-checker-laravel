@@ -1,5 +1,9 @@
 # prismaticoder/maker-checker-laravel
 
+[![Tests](https://github.com/thefirstjt/maker-checker-laravel/actions/workflows/tests.yml/badge.svg)](https://github.com/thefirstjt/maker-checker-laravel/actions)
+[![Latest Stable Version](https://img.shields.io/packagist/v/prismaticoder/maker-checker-laravel)](https://packagist.org/packages/prismaticoder/maker-checker-laravel)
+[![Total Downloads](https://img.shields.io/packagist/dt/prismaticoder/maker-checker-laravel)](https://packagist.org/packages/prismaticoder/maker-checker-laravel)
+
 The `prismaticoder/maker-checker-laravel` package is a comprehensive Laravel package that provides a flexible and customizable maker-checker system for your application. It allows you to implement an approval workflow for various actions in your application, such as creating, updating, and deleting records. It also allows you to be able to execute random actions. With this package, you can ensure that important actions go through an approval process before they are finalized.
 
 ## Features
@@ -12,7 +16,7 @@ The `prismaticoder/maker-checker-laravel` package is a comprehensive Laravel pac
 ## Requirements
 
 - PHP 8 or higher
-- Laravel 8 or higher
+- Laravel 8 or higher (tested on Laravel 9 to 13)
 
 The Maker-Checker Laravel package requires PHP version 8 or higher and Laravel version 8 or higher to function properly. Before installing the package, make sure your development environment meets these requirements.
 
@@ -55,7 +59,7 @@ This will create a `config/makerchecker.php` file in your application's config a
 The package exposes a `MakerCheckerRequest` model that can be queried like any other Laravel model
 
 ```php
-use Prismaticoder\MakerChecker\Models\MakerCheckerRequest
+use Prismaticoder\MakerChecker\Models\MakerCheckerRequest;
 
 MakerCheckerRequest::all(); // Get all requests
 MakerCheckerRequest::status('pending')->get(); // Get all pending requests
@@ -82,7 +86,7 @@ One of the ways of initiating a new request is by making use of the `MakerChecke
 
 ```php
 use App\Models\User;
-use Primaticode\MakerChecker\Facades\MakerChecker;
+use Prismaticoder\MakerChecker\Facades\MakerChecker;
 
 //CREATE A USER
 MakerChecker::request()
@@ -94,13 +98,13 @@ MakerChecker::request()
 MakerChecker::request()
     ->toUpdate($user, ['name' => 'Tommy Ify'])
     ->madeBy(auth()->user())
-    ->save()
+    ->save();
 
 //DELETE A USER
 MakerChecker::request()
     ->toDelete($user)
     ->madeBy(auth()->user())
-    ->save()
+    ->save();
 ```
 
 Alternatively, you can choose to include the `MakesRequests` trait in your maker model.
@@ -130,12 +134,12 @@ auth()->user()
 //UPDATE A USER
 auth()->user()
     ->requestToUpdate($user, ['name' => 'Tommy Ify'])
-    ->save()
+    ->save();
 
 //DELETE A USER
 auth()->user()
     ->requestToDelete($user)
-    ->save()
+    ->save();
 ```
 
 You can also give the request a custom description with the `description()` method.
@@ -152,7 +156,7 @@ auth()->user()
 Asides the generic actions of creating, updating and deleting models, it is also possible that you would want to perform miscellaneous requests that do not directly fall into any of this categories e.g making an http call to an external system, combining different actions etc.
 It is for this reason that the concept of an executable request was added.
 
-To initiate a new executable request, you first need to create an executable request class that extends the `Primaticode\MakerChecker\Contracts\ExecutableRequest` contract:
+To initiate a new executable request, you first need to create an executable request class that extends the `Prismaticoder\MakerChecker\Contracts\ExecutableRequest` contract:
 
 ```php
 use Illuminate\Support\Facades\Http;
@@ -192,9 +196,9 @@ Here's an example:
 ```php
 auth()->user()
     ->requestToCreate(User::class, ['name' => 'Tobi David', 'email' => 'johndoe@example.com'])
-    ->tap(function ($request) {
+    ->tap(function ($request) use ($customValue) {
         // Perform customizations on the request
-        $request->custom_field = $customValue
+        $request->custom_field = $customValue;
     })
     ->save();
 ```
@@ -210,7 +214,7 @@ By leveraging the tap() method, you have the flexibility to customize the reques
 To approve or reject a Maker-Checker request, you can use the MakerChecker facade as well. Here's an example of how to approve a request:
 
 ```php
-use Primaticode\MakerChecker\Facades\MakerChecker;
+use Prismaticoder\MakerChecker\Facades\MakerChecker;
 
 MakerChecker::approve($request, auth()->user(), $reason);
 ```
@@ -220,9 +224,9 @@ In the example above, we use the `approve()` method of the `MakerChecker` facade
 Similarly, you can use the `reject()` method to reject a request:
 
 ```php
-use Primaticode\MakerChecker\Facades\MakerChecker;
+use Prismaticoder\MakerChecker\Facades\MakerChecker;
 
-MakerChecker::approve($request, auth()->user()), $reason;
+MakerChecker::reject($request, auth()->user(), $reason);
 ```
 
 Just like the `MakesRequests` trait, this package also provides a `ChecksRequests` traits that can be included in the checking model:
@@ -242,13 +246,21 @@ class Admin extends Model
 With the above done, approval and rejection can now look like this:
 
 ```php
-use Primaticode\MakerChecker\Facades\MakerChecker;
-
 //Approve a request
 auth()->user()->approve($request, $reason);
 
 //Reject a request
 auth()->user()->reject($request, $reason);
+```
+
+### Expiring Requests
+
+To stop old requests from being approved or rejected, set `request_expiration_in_minutes` in `config/makerchecker.php`. It is `null` by default, which means that requests never expire.
+
+Requests older than this can no longer be checked. To also update their status to `expired`, schedule the `expire-overdue-requests` command:
+
+```php
+$schedule->command('expire-overdue-requests')->everyFiveMinutes();
 ```
 
 ### Event Listeners and User-Defined Callbacks
@@ -260,10 +272,10 @@ The Maker-Checker package fires events at different stages of the request lifecy
 You can listen to the Maker-Checker events by registering event listeners in your application. Here's an example of how to listen to the events provided by the package
 
 ```php
-use Primaticode\MakerChecker\Events\RequestApproved;
-use Primaticode\MakerChecker\Events\RequestFailed;
-use Primaticode\MakerChecker\Events\RequestInitiated;
-use Primaticode\MakerChecker\Events\RequestRejected;
+use Prismaticoder\MakerChecker\Events\RequestApproved;
+use Prismaticoder\MakerChecker\Events\RequestFailed;
+use Prismaticoder\MakerChecker\Events\RequestInitiated;
+use Prismaticoder\MakerChecker\Events\RequestRejected;
 
 Event::listen(RequestApproved::class, function (RequestApproved $event) {
     $request = $event->request; // Get the request instance
@@ -295,8 +307,8 @@ When initiating a Maker-Checker request, you can also pass in user-defined callb
 
 ```php
 use App\Models\User;
-use Primaticode\MakerChecker\Models\MakerCheckerRequest;
-use Throwable
+use Prismaticoder\MakerChecker\Models\MakerCheckerRequest;
+use Throwable;
 
 auth()->user()
     ->requestToCreate(User::class, ['name' => 'Tobi David'])
