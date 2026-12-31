@@ -201,7 +201,7 @@ class MakerCheckerRequestManager
 
         $requestExpirationInMinutes = data_get($this->configData, 'request_expiration_in_minutes');
 
-        if ($requestExpirationInMinutes && Carbon::now()->diffInMinutes($request->created_at) > $requestExpirationInMinutes) {
+        if ($requestExpirationInMinutes && $request->created_at->lte(Carbon::now()->subMinutes($requestExpirationInMinutes))) {
             throw RequestCannotBeChecked::create('Expired request.');
         }
 

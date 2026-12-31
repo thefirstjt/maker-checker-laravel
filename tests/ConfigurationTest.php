@@ -65,7 +65,7 @@ class ConfigurationTest extends TestCase
 
         Carbon::setTestNow();
 
-        $expirationInMinutes = $this->faker->randomNumber(2);
+        $expirationInMinutes = $this->faker->numberBetween(1, 99);
 
         $this->app['config']->set('makerchecker.request_expiration_in_minutes', $expirationInMinutes);
 
@@ -76,6 +76,19 @@ class ConfigurationTest extends TestCase
         $this->expectException(RequestCannotBeChecked::class);
 
         $this->checkingUser->approve($request);
+    }
+
+    public function testItAllowsRequestsThatHaveNotExpiredToBeApproved()
+    {
+        $this->app['config']->set('makerchecker.request_expiration_in_minutes', 60);
+
+        $request = $this->makingUser->requestToCreate(Article::class, $this->getArticleCreationPayload())->save();
+
+        $request->update(['created_at' => Carbon::now()->subMinutes(59)]);
+
+        $this->checkingUser->approve($request);
+
+        $this->assertTrue($request->isApproved());
     }
 
     public function testItThrowsAnExceptionIfTheCheckerModelIsNotWhitelistedToCheckRequests()
