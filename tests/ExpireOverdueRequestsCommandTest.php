@@ -12,12 +12,12 @@ class ExpireOverdueRequestsCommandTest extends TestCase
     public function testItSuccessfullyExpiresOverdueRequests()
     {
         Carbon::setTestNow();
-        $expirationInMinutes = fake()->randomNumber(2);
+        $expirationInMinutes = fake()->numberBetween(1, 99);
 
         $this->app['config']->set('makerchecker.request_expiration_in_minutes', $expirationInMinutes);
 
-        $expiredRequest = $this->makingUser->requestToCreate(Article::class, ['title' => fake()->word])->save();
-        $nonExpiredRequest = $this->makingUser->requestToCreate(Article::class, ['title' => fake()->word])->save();
+        $expiredRequest = $this->makingUser->requestToCreate(Article::class, ['title' => 'expired'])->save();
+        $nonExpiredRequest = $this->makingUser->requestToCreate(Article::class, ['title' => 'not expired'])->save();
 
         $expiredRequest->update(['created_at' => Carbon::now()->subMinutes($expirationInMinutes + 1)]);
 
